@@ -541,18 +541,19 @@ $('#keyDel').addEventListener('click',async e=>{const b=e.target;if(b.dataset.su
 /* ---------- offline kaart ---------- */
 const TCACHE='mc-tiles',canSW='serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
 if(canSW)navigator.serviceWorker.register('sw.js').catch(()=>{});
-async function offZoom(){let A=[];try{A=await DB.all('areas')}catch(e){}for(const[n,l]of Object.entries(bases)){if(!l||!l.options)continue;if(l._nz0===undefined)l._nz0=l.options.maxNativeZoom;
+async function offZoom(){let A=[];try{A=await DB.all('areas')}catch(e){}for(const[n,l]of Object.entries(bases)){if(!l||!l.options)continue;if(l.offUrls){const bs=A.filter(a=>a.layerName===n&&a.bz).map(a=>a.bz);l._offBz=bs.length?Math.max(...bs):null;if(map.hasLayer(l))l.redraw();continue}if(l._nz0===undefined)l._nz0=l.options.maxNativeZoom;
   const zs=A.filter(a=>a.layerName===n&&a.zmax).map(a=>a.zmax),want=!navigator.onLine&&zs.length?Math.max(...zs):l._nz0;if(l.options.maxNativeZoom!==want){l.options.maxNativeZoom=want;if(map.hasLayer(l))l.redraw()}}}
 const offB=()=>{$('#offBadge').hidden=navigator.onLine;offZoom()};addEventListener('online',offB);addEventListener('offline',offB);offB();
-const TPOL=[{re:/openstreetmap\.org/,no:'OpenStreetMap staat offline downloaden van zijn kaart niet toe.'},{re:/arcgisonline|arcgis\.com/,no:'Esri staat offline opslaan van deze kaart niet toe zonder licentie. Kies bv. OpenTopoMap, IGN, swisstopo of basemap.at.'},{re:/opentopomap/,z:15,max:1500,note:'OpenTopoMap vraagt om geen grote downloads: maximaal zoomniveau 15 en 1500 tegels.'},{re:/sh\.dataspace/,z:15,max:400,note:'Copernicus-beelden tellen mee in je maandlimiet: maximaal 400 tegels.'},{re:/./,z:17,max:4000}];
+const TPOL=[{re:/openstreetmap\.org/,no:'OpenStreetMap staat offline downloaden van zijn kaart niet toe.'},{re:/arcgisonline|arcgis\.com/,no:'Esri staat offline opslaan van deze kaart niet toe zonder licentie. Kies bv. OpenTopoMap, IGN, swisstopo of basemap.at.'},{re:/opentopomap/,z:15,max:1500,note:'OpenTopoMap vraagt om geen grote downloads: maximaal zoomniveau 15 en 1500 tegels.'},{re:/Leisure_27700/,z:17,max:3000,note:'De OS-tegels tellen mee in je Premium-verbruik bij OS (ruim binnen de gratis maandlimiet voor een route).'},{re:/sh\.dataspace/,z:15,max:400,note:'Copernicus-beelden tellen mee in je maandlimiet: maximaal 400 tegels.'},{re:/./,z:17,max:4000}];
 const polOf=l=>{const u=String(l&&l._url||'');return TPOL.find(t=>t.re.test(u))};
 function corr(z,rM){const S=RT.S,m=new Map(),n=2**z;for(let i=0;i<S.length;i+=(i+5<S.length?5:1)){const p=S[i],x=(p.lng+180)/360*n,sn=Math.sin(p.lat*Math.PI/180),y=(.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n,r=rM/(40075016.7*Math.cos(p.lat*Math.PI/180)/n);
   for(let a=Math.floor(x-r);a<=Math.floor(x+r);a++)for(let b=Math.floor(y-r);b<=Math.floor(y+r);b++)m.set(a+'/'+b,[a,b])}return[...m.values()]}
 function tUrl(l,x,y,z){const old=l._tileZoom;l._tileZoom=z;try{const c=L.point(x,y);c.z=z;return l.getTileUrl(c)}finally{l._tileZoom=old}}
 function offPlan(){const l=curBase,pol=polOf(l),o=l.options||{},nat=o.maxNativeZoom||o.maxZoom||18,zmax=Math.min(+$('#offZ').value,nat,pol.z||17),rM=+$('#offR').value,U=[];
-  if(!pol.no&&l.getTileUrl)for(let z=Math.max(o.minZoom||0,11);z<=zmax;z++)for(const[x,y]of corr(z,rM))U.push(tUrl(l,x,y,z));
+  let bzTop=null;if(!pol.no&&l.offUrls){const r=l.offUrls(RT.S,rM,zmax);U.push(...r.urls);bzTop=r.bz}
+  else if(!pol.no&&l.getTileUrl)for(let z=Math.max(o.minZoom||0,11);z<=zmax;z++)for(const[x,y]of corr(z,rM))U.push(tUrl(l,x,y,z));
   const D=[];if($('#offSl').checked){const m=new Set();for(let i=0;i<RT.S.length;i+=5){const p=RT.S[i];for(const t of around(p.gx,p.gy,Math.ceil(rM/(256*p.m))+1))m.add(t.join('/'))}for(const k of m)D.push(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${DZ}/${k}.png`)}
-  return{l,pol,zmax,U,D}}
+  return{l,pol,zmax,U,D,bzTop}}
 function offEst(){if(!RT){$('#offEst').textContent='Laad eerst een route.';$('#offGo').disabled=true;return}const P=offPlan();
   $('#offLayer').innerHTML=`Kaartlaag: <b>${esc(nameOf(P.l))}</b>`;
   if(P.pol.no){$('#offEst').textContent=P.pol.no;$('#offGo').disabled=true;return}
@@ -573,7 +574,7 @@ $('#offGo').addEventListener('click',async()=>{if(!RT||offRun)return;const P=off
     if(r&&(r.ok||r.type==='opaque')){if(r.type!=='opaque')bytes+=(await r.clone().blob()).size;await c.put(u,r);ok++}else fail++};
   const worker=async()=>{while(k<all.length&&!run.stop){const u=all[k++];await one(u);$('#offProg').value=ok+fail;$('#offMsg').textContent=`${nf(ok+fail)} / ${nf(all.length)} tegels…`}};
   await Promise.all([worker(),worker(),worker(),worker()]);
-  if(ok)await DB.put('areas',{id:Date.now(),name:RT.name,layerName:nameOf(P.l),zmax:P.zmax,layer:nameOf(P.l)+(P.D.length?' + hoogtemodel':''),date:Date.now(),n:ok,bytes,urls:all.slice(0,ok+fail)});
+  if(ok)await DB.put('areas',{id:Date.now(),name:RT.name,layerName:nameOf(P.l),zmax:P.zmax,bz:P.bzTop,layer:nameOf(P.l)+(P.D.length?' + hoogtemodel':''),date:Date.now(),n:ok,bytes,urls:all.slice(0,ok+fail)});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   $('#offMsg').textContent=run.stop?`Gestopt: ${nf(ok)} tegels opgeslagen.`:`Klaar: ${nf(ok)} tegels offline beschikbaar${fail?`, ${nf(fail)} lukten niet (geen bereik of niet beschikbaar)`:''}. Bewaar ook je marsplan bij Marsplannen.`;
   offRun=null;$('#offGo').disabled=false;$('#offStop').hidden=true;$('#offProg').hidden=true;offRender()});
@@ -1402,14 +1403,54 @@ try{const k=localStorage.getItem('kl_ign_key');if(k){$('#ignKey').value=k;addSca
 $('#ignSave').addEventListener('click',()=>{const k=$('#ignKey').value.trim();if(!k){$('#ignMsg').textContent='Plak eerst je sleutel.';return}try{localStorage.setItem('kl_ign_key',k)}catch(e){}addScan(k,true)});
 
 /* ---------- Ordnance Survey (Groot-Brittannië) met eigen sleutel ---------- */
+/* WGS84 -> British National Grid (OSGB36, Helmert ~ 5 m) */
+const BNG=(()=>{const R=Math.PI/180;
+  function toXYZ(la,lo,a,f){const e2=f*(2-f),s=Math.sin(la),c=Math.cos(la),n=a/Math.sqrt(1-e2*s*s);return[n*c*Math.cos(lo),n*c*Math.sin(lo),n*(1-e2)*s]}
+  function fromXYZ(x,y,z,a,b){const e2=1-b*b/(a*a),p=Math.hypot(x,y);let la=Math.atan2(z,p*(1-e2)),n;for(let i=0;i<6;i++){const s=Math.sin(la);n=a/Math.sqrt(1-e2*s*s);la=Math.atan2(z+e2*n*s,p)}return[la,Math.atan2(y,x)]}
+  const tx=-446.448,ty=125.157,tz=-542.060,sc=20.4894e-6,rx=-0.1502/3600*R,ry=-0.2470/3600*R,rz=-0.8421/3600*R;
+  const a=6377563.396,b=6356256.909,F0=0.9996012717,la0=49*R,lo0=-2*R,N0=-100000,E0=400000,e2=1-b*b/(a*a),n=(a-b)/(a+b),n2=n*n,n3=n2*n;
+  function fwd(lat,lng){const[x,y,z]=toXYZ(lat*R,lng*R,6378137,1/298.257223563);
+    const x2=tx+(1+sc)*x-rz*y+ry*z,y2=ty+rz*x+(1+sc)*y-rx*z,z2=tz-ry*x+rx*y+(1+sc)*z,[p,l]=fromXYZ(x2,y2,z2,a,b);
+    const s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),nu=a*F0/Math.sqrt(1-e2*s*s),rho=a*F0*(1-e2)/Math.pow(1-e2*s*s,1.5),eta2=nu/rho-1,dp=p-la0,sp=p+la0;
+    const M=b*F0*((1+n+5/4*n2+5/4*n3)*dp-(3*n+3*n2+21/8*n3)*Math.sin(dp)*Math.cos(sp)+(15/8*n2+15/8*n3)*Math.sin(2*dp)*Math.cos(2*sp)-35/24*n3*Math.sin(3*dp)*Math.cos(3*sp));
+    const I=M+N0,II=nu/2*s*c,III=nu/24*s*c**3*(5-t*t+9*eta2),IIIA=nu/720*s*c**5*(61-58*t*t+t**4),IV=nu*c,V=nu/6*c**3*(nu/rho-t*t),VI=nu/120*c**5*(5-18*t*t+t**4+14*eta2-58*t*t*eta2),d=l-lo0;
+    return{E:E0+IV*d+V*d**3+VI*d**5,N:I+II*d*d+III*d**4+IIIA*d**6}}
+  return{fwd}})();
+
+/* OS Leisure (Explorer 1:25 000 / Landranger 1:50 000) bestaat alleen in EPSG:27700: tegels worden per kaarttegel omgerekend naar Web Mercator */
+const OSL_RES=[896,448,224,112,56,28,14,7,3.5,1.75],OSL_X0=-238375,OSL_Y0=1376256,OSL_NAME='Ordnance Survey Explorer/Landranger (Premium)';
+const OSLayer=L.GridLayer.extend({options:{tileSize:256,minZoom:7,maxZoom:19,maxNativeZoom:17,attribution:'Contains OS data © Crown copyright and database rights '+new Date().getFullYear(),bzMin:5,bzMax:9},
+  initialize(key,o){this._key=key;this._url='https://api.os.uk/maps/raster/v1/zxy/Leisure_27700/';L.setOptions(this,o)},
+  tUrl(bz,x,y){return`${this._url}${bz}/${x}/${y}.png?key=${encodeURIComponent(this._key)}`},
+  pickBz(z,lat){const r=156543.03392*Math.cos(lat*Math.PI/180)/2**z;let bz=OSL_RES.findIndex(v=>v<=r*1.4);if(bz<0)bz=9;bz=Math.max(this.options.bzMin,Math.min(this.options.bzMax,bz));if(!navigator.onLine&&this._offBz)bz=Math.min(bz,this._offBz);return bz},
+  cloneLayer(){return new OSLayer(this._key,Object.assign({},this.options))},
+  createTile(c,done){const cv=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1),T=256;cv.width=cv.height=T*dpr;const g=cv.getContext('2d');
+    const nw=this._map.unproject(L.point(c.x*T,c.y*T),c.z),ne=this._map.unproject(L.point((c.x+1)*T,c.y*T),c.z),sw=this._map.unproject(L.point(c.x*T,(c.y+1)*T),c.z),se=this._map.unproject(L.point((c.x+1)*T,(c.y+1)*T),c.z);
+    const bz=this.pickBz(c.z,(nw.lat+sw.lat)/2),res=OSL_RES[bz],px=ll=>{const b=BNG.fwd(ll.lat,ll.lng);return[(b.E-OSL_X0)/res,(OSL_Y0-b.N)/res]};
+    const P0=px(nw),P1=px(ne),P2=px(sw),P3=px(se);
+    if(Math.min(P0[1],P1[1])<0&&0){}
+    const a=(P1[0]-P0[0])/T,b=(P1[1]-P0[1])/T,cc=(P2[0]-P0[0])/T,d=(P2[1]-P0[1])/T,e=P0[0],f=P0[1],det=a*d-b*cc;
+    g.setTransform(dpr*d/det,dpr*-b/det,dpr*-cc/det,dpr*a/det,dpr*(-d*e+cc*f)/det,dpr*(b*e-a*f)/det);g.imageSmoothingQuality='high';
+    const xs=[P0[0],P1[0],P2[0],P3[0]],ys=[P0[1],P1[1],P2[1],P3[1]],x0=Math.floor(Math.min(...xs)/256),x1=Math.floor(Math.max(...xs)/256),y0=Math.floor(Math.min(...ys)/256),y1=Math.floor(Math.max(...ys)/256),n=2**0;
+    const max=Math.ceil(700000/(res*256)),maxY=Math.ceil(1300000/(res*256)),jobs=[];
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(x<0||y<0||x>max||y>maxY)continue;jobs.push(new Promise(ok=>{const im=new Image();im.onload=()=>{g.drawImage(im,x*256-.35,y*256-.35,256.7,256.7);ok(1)};im.onerror=()=>ok(0);im.src=this.tUrl(bz,x,y)}))}
+    if(!jobs.length){setTimeout(()=>done(new Error('buiten Groot-Brittannië'),cv),0);return cv}
+    Promise.all(jobs).then(r=>done(r.some(Boolean)?null:new Error('OS-tegels niet geladen'),cv));return cv},
+  offUrls(S,rM,zsel){const out=new Set(),lat=S[Math.floor(S.length/2)].lat;let bzTop=this.pickBz(zsel,lat);if(navigator.onLine===false)bzTop=Math.min(bzTop,9);
+    for(let bz=this.options.bzMin;bz<=bzTop;bz++){const res=OSL_RES[bz],r=rM/res/256;for(let i=0;i<S.length;i+=(i+5<S.length?5:1)){const q=BNG.fwd(S[i].lat,S[i].lng),x=(q.E-OSL_X0)/res/256,y=(OSL_Y0-q.N)/res/256;
+      for(let a=Math.floor(x-r);a<=Math.floor(x+r);a++)for(let b=Math.floor(y-r);b<=Math.floor(y+r);b++)out.add(this.tUrl(bz,a,b))}}
+    return{urls:[...out],bz:bzTop}}});
+let osLL=null;
+function addOSL(k){if(osLL){lc.removeLayer(osLL);if(map.hasLayer(osLL)){map.removeLayer(osLL);(bases['OpenTopoMap']||OTM).addTo(map)}delete bases[OSL_NAME]}
+  osLL=new OSLayer(k);bases[OSL_NAME]=osLL;lc.addBaseLayer(osLL,OSL_NAME);watch(osLL)}
 let osL=null;
 function addOS(k,show){if(!k)return;if(osL){lc.removeLayer(osL);if(map.hasLayer(osL))map.removeLayer(osL);delete bases['Ordnance Survey (Groot-Brittannië)']}
   osL=L.tileLayer(`https://api.os.uk/maps/raster/v1/zxy/Outdoor_3857/{z}/{x}/{y}.png?key=${encodeURIComponent(k)}`,{minZoom:7,maxZoom:19,maxNativeZoom:16,attribution:'Bevat OS-gegevens © Crown copyright and database rights'});
   bases['Ordnance Survey (Groot-Brittannië)']=osL;lc.addBaseLayer(osL,'Ordnance Survey (Groot-Brittannië)');
   if(show){map.removeLayer(curBase);osL.addTo(map);curBase=osL;watch(osL);if(map.getZoom()<7)map.setZoom(7)}
   $('#osMsg').textContent='Laag “Ordnance Survey (Groot-Brittannië)” staat bij de kaartlagen rechtsboven. Ze dekt alleen Groot-Brittannië.'}
-try{const k=localStorage.getItem('kl_os_key');if(k){$('#osKey').value=k;addOS(k,false)}}catch(e){}
-$('#osSave').addEventListener('click',()=>{const k=$('#osKey').value.trim();if(!k){$('#osMsg').textContent='Plak eerst je sleutel.';return}try{localStorage.setItem('kl_os_key',k)}catch(e){}addOS(k,true)});
+try{const k=localStorage.getItem('kl_os_key');if(k){$('#osKey').value=k;addOS(k,false);addOSL(k)}}catch(e){}
+$('#osSave').addEventListener('click',()=>{const k=$('#osKey').value.trim();if(!k){$('#osMsg').textContent='Plak eerst je sleutel.';return}try{localStorage.setItem('kl_os_key',k)}catch(e){}addOS(k,true);addOSL(k);$('#osMsg').textContent+=` Met een Premium-plan staat ook “${OSL_NAME}” bij de kaartlagen: de klassieke Explorer- (1:25 000) en Landranger-kaarten (1:50 000).`});
 
 /* ---------- extra kaartlagen met sleutel: Thunderforest, MapTiler; Waymarked Trails zonder sleutel ---------- */
 function keyLayer(cfg){let lay=null;
@@ -1575,7 +1616,7 @@ function estimate(){const el=$('#pEst');if(!RT){el.textContent='Zonder route wor
 $('#pBtn').addEventListener('click',()=>{$('#pT').value=RT?RT.name:'Kaart';estimate();$('#pDlg').showModal()});
 $('#pCancel').addEventListener('click',()=>$('#pDlg').close());
 $('#pGo').addEventListener('click',()=>{$('#pDlg').close();enterPrint()});
-function baseClone(){const o=curBase.options;return L.tileLayer(curBase._url,Object.assign({},o,{maxNativeZoom:o.maxNativeZoom||o.maxZoom||18,maxZoom:21}))}
+function baseClone(){if(curBase.cloneLayer)return curBase.cloneLayer();const o=curBase.options;return L.tileLayer(curBase._url,Object.assign({},o,{maxNativeZoom:o.maxNativeZoom||o.maxZoom||18,maxZoom:21}))}
 /* UTM (WGS84), Krüger-reeks */
 const UTMk=(()=>{const a=6378137,f=1/298.257223563,n=f/(2-f),n2=n*n,n3=n2*n,A=a/(1+n)*(1+n2/4+n2*n2/64),k0=.9996,
   al=[n/2-2*n2/3+5*n3/16,13*n2/48-3*n3/5,61*n3/240],be=[n/2-2*n2/3+37*n3/96,n2/48+n3/15,17*n3/480],de=[2*n-2*n2/3-2*n3,7*n2/3-8*n3/5,56*n3/15],e=Math.sqrt(f*(2-f)),R=Math.PI/180;

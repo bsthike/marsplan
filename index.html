@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b1f3b">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marsplan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" type="image/png" href="icon.png">
 <title>Marsplan Creator</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Ubuntu:wght@400;500;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
@@ -48,8 +53,8 @@ html{scroll-behavior:smooth;scroll-padding-top:64px}
 </style>
 <header class="top">
   <div><h1>Marsplan <span>Creator</span></h1></div>
-  <div class="row"><label class="btn pri" for="file">GPX openen</label><input type="file" id="file" accept=".gpx,application/gpx+xml" hidden>
-    <button class="btn" id="save" type="button" disabled>Opslaan als GPX</button><button class="btn" id="pBtn" type="button">Afdrukken</button><button class="btn gear" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+  <div class="row"><label class="btn pri" for="file">GPX openen</label><input type="file" id="file" hidden>
+    <button class="btn" id="save" type="button" disabled>GPX voor GPS</button><button class="btn" id="pBtn" type="button">Afdrukken</button><button class="btn gear" id="setBtn" type="button" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
   <svg class="trees" viewBox="0 0 520 40" preserveAspectRatio="none" aria-hidden="true"><defs><path id="tr" d="M0 0 L-6 10 H-3 L-8 18 H-4 L-10 28 H10 L4 18 H8 L3 10 H6 Z"/></defs><g fill="#e8ebf2">
     <use href="#tr" x="10" y="14"/><use href="#tr" x="26" y="10"/><use href="#tr" x="40" y="16"/><use href="#tr" x="56" y="8"/><use href="#tr" x="72" y="13"/><use href="#tr" x="88" y="6"/><use href="#tr" x="104" y="12"/><use href="#tr" x="120" y="4"/><use href="#tr" x="136" y="10"/><use href="#tr" x="152" y="3"/><use href="#tr" x="168" y="9"/><use href="#tr" x="184" y="2"/><use href="#tr" x="200" y="8"/><use href="#tr" x="216" y="1"/><use href="#tr" x="232" y="6"/><use href="#tr" x="248" y="0"/><use href="#tr" x="264" y="5"/><use href="#tr" x="280" y="1"/><use href="#tr" x="296" y="7"/><use href="#tr" x="312" y="2"/><use href="#tr" x="328" y="8"/><use href="#tr" x="344" y="3"/><use href="#tr" x="360" y="9"/><use href="#tr" x="376" y="5"/><use href="#tr" x="392" y="11"/><use href="#tr" x="408" y="6"/><use href="#tr" x="424" y="12"/><use href="#tr" x="440" y="8"/><use href="#tr" x="456" y="14"/><use href="#tr" x="472" y="10"/><use href="#tr" x="488" y="15"/><use href="#tr" x="506" y="12"/></g></svg>
 </header>
@@ -252,7 +257,15 @@ dialog.setdlg{width:min(940px,96vw);max-height:92vh;padding:0}.setdlg .sethd{dis
 #planT .plan tr.pt td{padding:0}#planT .plan tr.pt td::before{float:none;display:block;width:auto;margin:0;font-size:12px;line-height:1.3}
 #planT .plan tr.pt td:nth-child(1),#planT .plan tr.pt td:nth-child(2){grid-column:1/-1}#planT .plan tr.pt td:nth-child(1)::before,#planT .plan tr.pt td:nth-child(2)::before,#planT .plan tr.pt td:last-child::before{display:none}
 #planT .plan tr.pt td:nth-child(1){position:absolute}#planT .plan tr.pt{position:relative}#planT .plan tr.pt td:nth-child(2){padding-left:34px;min-height:24px}
-#planT .plan tr.pt td:last-child{grid-column:1/-1}#planT .plan tr.ds td{padding:4px 0 10px}}
+#planT .plan tr.pt td:last-child{grid-column:1/-1}#planT .plan tr.ds td{padding:4px 0 10px}
+#planT .plan tr.pt{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:4px}#planT .plan tr.pt td:nth-child(10),#planT .plan tr.pt td:last-child{display:none}
+#planT .plan .nmb{min-height:40px;padding:6px 0;font-size:17px}#planT .plan .nmb::after{content:" ✎";color:var(--mute);font-weight:400;font-size:15px}
+#planT .plan td .mute.small{font-size:12px}}
+@media(max-width:760px){input,select,textarea{font-size:16px!important}.leaflet-touch .leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:20px}
+ .tabs button{flex:none}.tabs{padding:0 12px}.kpis div:last-child:nth-child(odd){grid-column:1/-1}.kpis div{padding:8px 12px}.kpis b{font-size:21px}
+ #map{height:min(78vh,640px)}.top{padding-bottom:30px}}
+.locbtn{width:40px;height:40px;display:flex!important;align-items:center;justify-content:center;background:#fff;cursor:pointer;color:#1b1f3b}.locbtn.on{color:#1a73e8}
+.locdot{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 10px rgba(26,115,232,.6)}
 .plcfg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin:0 0 10px;padding:8px 12px;border-left:4px solid var(--navy);background:#f6f7f9}.plcfg .x{margin-left:auto}
 .plan .dtx2{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;max-width:900px}.plan .dtx2:hover{color:var(--ink)}
 .plan .nmb{font-weight:700;font-size:16px;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}.plan .nmb:hover{text-decoration:underline}
@@ -313,6 +326,18 @@ body.pmode>header,body.pmode>section,body.pmode>nav,body.pmode>footer{display:no
   <p class="fine">De kaart gebruikt de kaartlaag die nu actief is.</p>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="pCancel" type="button">Annuleren</button><button class="btn pri" id="pGo" type="button">Afdrukvoorbeeld</button></div>
 </dialog>
+<dialog id="gDlg" aria-labelledby="gTitle" style="width:min(520px,94vw)">
+  <h2 class="h" id="gTitle">GPX voor je GPS</h2>
+  <p class="fine">Een GPX met de route als track en je punten als waypoints. Werkt met Garmin (eTrex, GPSMAP, Fenix, inReach…) en met apps zoals Outdooractive, OsmAnd en Gaia.</p>
+  <label class="chk"><input type="checkbox" id="gPlan" checked> Marsplanpunten, met etappetijd, azimut en klokuur in de beschrijving</label>
+  <label class="chk"><input type="checkbox" id="gWat" checked> Drinkwater</label>
+  <label class="chk"><input type="checkbox" id="gStr"> Beken en meren</label>
+  <label class="chk"><input type="checkbox" id="gBiv" checked> Bivakplaatsen (voorstel)</label>
+  <label class="chk"><input type="checkbox" id="gPz"> Pauzes</label>
+  <label class="chk"><input type="checkbox" id="gShort"> Korte namen (max. 14 tekens, voor oudere toestellen)</label>
+  <p class="fine" id="gInfo"></p>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="gCancel" type="button">Annuleren</button><button class="btn pri" id="gGo" type="button">GPX downloaden</button></div>
+</dialog>
 <dialog id="mDlg" aria-labelledby="mTitle" style="width:min(620px,94vw)">
   <h2 class="h" id="mTitle">Marsplanpunten kiezen</h2>
   <p class="fine" id="mInfo"></p>
@@ -326,7 +351,7 @@ body.pmode>header,body.pmode>section,body.pmode>nav,body.pmode>footer{display:no
 </dialog>
 <dialog id="setDlg" class="setdlg" aria-labelledby="setTitle">
   <div class="sethd"><h2 class="h" id="setTitle">Instellingen</h2><button class="btn" type="button" id="setClose">Sluiten</button></div>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-t="plan" aria-selected="true">Marsplan</button><button type="button" role="tab" data-t="keys" aria-selected="false">Kaartlagen met sleutel</button><button type="button" role="tab" data-t="uitleg" aria-selected="false">Uitleg</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-t="plan" aria-selected="true">Marsplan</button><button type="button" role="tab" data-t="keys" aria-selected="false">Sleutels</button><button type="button" role="tab" data-t="uitleg" aria-selected="false">Uitleg</button></div>
   <div class="tp" data-t="plan" id="setPlan"><p class="fine" style="margin-top:0">Wijzigingen gelden meteen; het marsplan achter dit venster rekent mee.</p></div>
   <div class="tp" data-t="keys" id="setKeys" hidden></div>
   <div class="tp" data-t="uitleg" id="setUitleg" hidden><h3>Kompas en noorden</h3><p id="setNorth" class="fine">Laad eerst een route.</p></div>
@@ -412,6 +437,24 @@ function watch(layer){let ok=0,bad=0;layer.off('tileload tileerror');layer.on('t
 watch(OTM);map.on('baselayerchange',e=>watch(e.layer));
 setTimeout(()=>{if(getComputedStyle($('#map')).position!=='relative')status('<b>De opmaak van de kaart kon niet laden</b> (de tegels staan dan door elkaar). Herlaad de pagina met een werkende internetverbinding.')},1500);
 L.control.scale({imperial:false}).addTo(map);
+/* ---------- mijn locatie ---------- */
+let locW=null,locM=null,locC=null,locFirst=true;
+function locInfo(la,lo,acc){let t=`<b>Jouw positie</b> · ${UTMk.zone(la,lo)}${UTMk.band(la)} ${(()=>{const u=UTMk.fwd(la,lo,UTMk.zone(la,lo));return Math.round(u.E)+' '+Math.round(u.N)})()} · nauwkeurigheid ca. ${Math.round(acc)} m`;
+  if(RT){const S=RT.S;let bi=0,bd=1e9;const c=Math.cos(la*Math.PI/180);for(let i=0;i<S.length;i++){const d=((S[i].lat-la)*111320)**2+((S[i].lng-lo)*111320*c)**2;if(d<bd){bd=d;bi=i}}bd=Math.sqrt(bd);
+    t+=` · km ${nf(S[bi].s/1000,1)} van de route${bd>40?`, <b>${nf(Math.round(bd/10)*10)} m naast het pad</b>`:''}`;const nx=RT.plan.findIndex(p=>p.i>bi);
+    if(nx>0){const q=S[RT.plan[nx].i],d=(q.s-S[bi].s)/1000;let up=0;for(let i=bi+1;i<=RT.plan[nx].i;i++)up+=Math.max(0,S[i].e-S[i-1].e);t+=` · volgend punt <b>${nx}. ${esc(RT.plan[nx].name||'')}</b>: nog ${nf(d,1)} km en +${nf(Math.round(up))} m`}}
+  status(t)}
+function locStop(){if(locW!=null)navigator.geolocation.clearWatch(locW);locW=null;if(locM){map.removeLayer(locM);map.removeLayer(locC);locM=locC=null}$('.locbtn').classList.remove('on')}
+const LocC=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<a class="locbtn" href="#" role="button" title="Mijn locatie" aria-label="Mijn locatie"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></a>';
+  L.DomEvent.disableClickPropagation(d);d.firstChild.addEventListener('click',e=>{e.preventDefault();if(locW!=null){locStop();status('Locatie uitgezet.');return}
+    if(!navigator.geolocation||!isSecureContext){status('Je locatie tonen kan alleen als de tool via https geopend is (bv. GitHub Pages), niet vanuit een bestand.');return}
+    locFirst=true;$('.locbtn').classList.add('on');status('Locatie zoeken…');
+    locW=navigator.geolocation.watchPosition(ps=>{const{latitude:la,longitude:lo,accuracy:acc}=ps.coords;
+      if(!locM){locC=L.circle([la,lo],{radius:acc,color:'#1a73e8',weight:1,fillOpacity:.12,interactive:false}).addTo(map);locM=L.marker([la,lo],{icon:L.divIcon({className:'',html:'<div class="locdot"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:1000}).addTo(map)}
+      else{locM.setLatLng([la,lo]);locC.setLatLng([la,lo]).setRadius(acc)}
+      if(locFirst){map.setView([la,lo],Math.max(map.getZoom(),15));locFirst=false}locInfo(la,lo,acc)},
+      er=>{locStop();status(er.code===1?'Geen toestemming voor je locatie. Op de iPhone: Instellingen › Privacy › Locatievoorzieningen › Safari-websites.':'Je locatie kon niet bepaald worden.')},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})});return d}});
+new LocC().addTo(map);
 map.on('overlayadd',e=>{if(e.name.startsWith('Hellingen'))status('<i style="display:inline-block;width:14px;height:8px;background:#ffd600"></i> 30–35° <i style="display:inline-block;width:14px;height:8px;background:#ff922b"></i> 35–40° <i style="display:inline-block;width:14px;height:8px;background:#f03e3e"></i> 40–45° <i style="display:inline-block;width:14px;height:8px;background:#9c36b5"></i> ≥ 45° <span class="mute">· vanaf 30° kan een helling in de winter lawinegevoelig zijn</span>')});
 
 /* wat staat er op de kaart */
@@ -583,10 +626,7 @@ $('#segs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
 $('#mode').addEventListener('change',()=>{if(RT)render()});
 $('#src').addEventListener('change',()=>{if(RT){compute();render()}});
 $('#fit').addEventListener('click',()=>{if(RT){selSeg=null;map.fitBounds(L.latLngBounds(RT.S.map(p=>[p.lat,p.lng])),{padding:[30,30]});render()}});
-$('#save').addEventListener('click',()=>{if(!RT)return;const name=RT.name||'route';
-  const pts=RT.S.filter((_,i)=>i%2===0||i===RT.S.length-1).map(p=>`<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><ele>${p.e.toFixed(1)}</ele></trkpt>`).join('\n');
-  const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Marsplan Creator" xmlns="http://www.topografix.com/GPX/1/1">\n${gpxWpts()}\n<trk><name>${esc(name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));a.download=name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.gpx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
+$('#save').addEventListener('click',()=>{if(!RT)return;gEst();$('#gDlg').showModal()});
 
 /* ---------- profiel ---------- */
 const pc=$('#pc');let hov=null;
@@ -1054,9 +1094,25 @@ $('#plCsv').addEventListener('click',async()=>{if(!RT)return;const S=RT.S,lines=
   for(const r of planRows()){if(r.sum||r.tot){lines.push((r.tot?'Totaal':'Dag '+r.day)+'\t'+sumTxt(r.o).replace(/<[^>]+>/g,''));continue}const p=r.p,L1=r.leg;
     lines.push([r.k,p.name,nf(S[p.i].s/1000,1),Math.round(S[p.i].e),L1?nf(L1.d/1000,1):'',L1?Math.round(L1.u):'',L1?Math.round(L1.dn):'',r.az?k3(r.az.m):'',r.az?k3(r.az.back):'',L1?hm(L1.t):'',r.tB!=null?hm(r.tB):'',p.pause||'',r.dep?r.arr+' → '+r.dep:r.arr,r.k>0&&r.arrB?r.arrB:'',labelsFor(r).map(x=>x.t).join(', '),(r.desc||'').replace(/\s+/g,' ')].join('\t'))}
   try{await navigator.clipboard.writeText(lines.join('\n'));status('Marsplan gekopieerd: plak het in Excel of Google Sheets.')}catch(e){status('Kopiëren lukte niet in deze browser.')}});
-function gpxWpts(){if(!RT)return'';const S=RT.S,R=planRows().filter(r=>r.p);let w=R.map(r=>{const p=r.p,q=S[p.i];return`<wpt lat="${q.lat.toFixed(6)}" lon="${q.lng.toFixed(6)}"><ele>${q.e.toFixed(0)}</ele><name>${esc(r.k+'. '+p.name)}</name><desc>${esc(`km ${nf(q.s/1000,1)} · ${r.leg?'etappe '+hm(r.leg.t)+' · ':''}klok ${r.dep?r.arr+'→'+r.dep:r.arr}${labelsFor(r).length?' · '+labelsFor(r).map(l=>l.t).join(', '):''}${r.desc?' · '+r.desc:''}`)}</desc><sym>Flag, Blue</sym></wpt>`}).join('\n');
-  w+='\n'+RT.pois.filter(p=>p.kind==='stream'||p.kind==='lake').map(p=>`<wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${esc(poiName(p))}</name><desc>${esc(p.type)}</desc><sym>Water Source</sym></wpt>`).join('\n');
-  w+='\n'+waterPts().map(p=>`<wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${esc(poiName(p))}</name><desc>${esc(p.type)}</desc><sym>Drinking Water</sym></wpt>`).join('\n');return w}
+function gpxBuild(o){const S=RT.S,W=[],used=new Set(),ASC=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const nm=t=>{let n=String(t).replace(/\s+/g,' ').trim();n=o.short?ASC(n).slice(0,14).trim():n.slice(0,30).trim();let m=n,k=2;while(used.has(m.toLowerCase())){const sfx=' '+k++;m=n.slice(0,(o.short?14:30)-sfx.length).trim()+sfx}used.add(m.toLowerCase());return m};
+  const wp=(la,lo,e,name,desc,sym)=>W.push(`<wpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}">${e!=null?`<ele>${Math.round(e)}</ele>`:''}<name>${esc(nm(name))}</name>${desc?`<cmt>${esc(desc)}</cmt><desc>${esc(desc)}</desc>`:''}<sym>${sym}</sym></wpt>`);
+  const R=planRows();
+  if(o.plan)R.filter(r=>r.p).forEach(r=>{const p=r.p,q=S[p.i],L1=r.leg;wp(q.lat,q.lng,q.e,`${String(r.k).padStart(2,'0')} ${p.name||'punt'}`,
+    [`km ${nf(q.s/1000,1)}`,L1?`etappe ${nf(L1.d/1000,1)} km, +${Math.round(L1.u)}/-${Math.round(L1.dn)} m, ${hm(L1.t)}`:'',r.az?`azimut ${k3(r.az.m)}° (magn.)`:'',`klok ${r.dep?r.arr+'-'+r.dep:r.arr}`,labelsFor(r).map(l=>l.t).join(', '),r.desc||''].filter(Boolean).join(' · '),'Flag, Blue')});
+  if(o.wat)waterPts().forEach((p,k)=>wp(p.lat,p.lng,null,`W${k+1} ${poiName(p)}`,p.type,'Drinking Water'));
+  if(o.str)RT.pois.filter(p=>p.kind==='stream'||p.kind==='lake').forEach((p,k)=>wp(p.lat,p.lng,null,`Wb${k+1} ${poiName(p)}`,p.type+' (niet gecontroleerd als drinkwater)','Water Source'));
+  if(o.biv)(RT.camps||[]).forEach((c,k)=>wp(c.lat,c.lng,c.e,`B${k+1} bivak ${nf(Math.round(c.e))} m`,`Mogelijke bivakplaats · km ${nf(S[c.i].s/1000,1)} · helling ca. ${Math.round(c.sl)}°${c.cov?' · '+c.cov:''} · voorstel, ter plaatse controleren`,'Campground'));
+  if(o.pz){let n=0;R.forEach(r=>(r.apz||[]).forEach(a=>{const q=S[a.i];n++;wp(q.lat,q.lng,q.e,`P${n} pauze ${a.clk}`,`Pauze rond ${a.clk} · km ${nf(q.s/1000,1)}`,'Picnic Area')}))}
+  const name=RT.name||'route',step=S.length>9000?Math.ceil(S.length/9000):1,pts=S.filter((_,i)=>i%step===0||i===S.length-1).map(p=>`<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><ele>${p.e.toFixed(1)}</ele></trkpt>`).join('\n');
+  return{n:W.length,np:pts.split('\n').length,x:`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Marsplan Creator" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">\n<metadata><name>${esc(name)}</name><time>${new Date().toISOString().replace(/\.\d+Z$/,'Z')}</time></metadata>\n${W.join('\n')}\n<trk><name>${esc(o.short?ASC(name).slice(0,14):name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`}}
+const gOpt=()=>({plan:$('#gPlan').checked,wat:$('#gWat').checked,str:$('#gStr').checked,biv:$('#gBiv').checked,pz:$('#gPz').checked,short:$('#gShort').checked});
+function gEst(){if(!RT)return;const g=gpxBuild(gOpt());$('#gInfo').textContent=`${g.n} waypoints en een track van ${nf(g.np)} punten.${(RT.camps||[]).length?'':' Bivakplaatsen zijn (nog) niet berekend.'}`}
+['#gPlan','#gWat','#gStr','#gBiv','#gPz','#gShort'].forEach(i=>$(i).addEventListener('change',gEst));
+$('#gCancel').addEventListener('click',()=>$('#gDlg').close());
+$('#gGo').addEventListener('click',()=>{const g=gpxBuild(gOpt()),fn=((RT.name||'route').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'route')+'.gpx';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g.x],{type:'application/gpx+xml'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  $('#gDlg').close();status(`GPX “${esc(fn)}” gedownload: ${g.n} waypoints en de track. Garmin: zet het bestand via USB in de map Garmin/GPX, of importeer het in Garmin Explore of BaseCamp.`)});
 
 /* ---------- labels ---------- */
 function labelsFor(r){const p=r.p,out=[],seen=new Set(),hide=new Set((p.hide||[]).map(x=>x.toLowerCase()));

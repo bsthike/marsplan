@@ -191,7 +191,7 @@ table.plan{border-collapse:collapse;width:100%;font-size:15px}
 </style>
 <section class="band" id="planBand">
   <div class="bar"><h2 class="h">Marsplan</h2>
-    <div class="row"><button class="btn pri" id="prBtn" type="button">Vordering bijwerken</button><button class="btn" id="plAdd" type="button" aria-pressed="false">Punt toevoegen</button><button class="btn" id="plMode" type="button">Puntenkeuze</button><button class="btn" id="plAuto" type="button">Opnieuw automatisch</button><button class="btn" id="plCsv" type="button">Kopieer voor Excel</button></div></div>
+    <div class="row"><button class="btn pri" id="prBtn" type="button">Vordering bijwerken</button><button class="btn" id="edBtn" type="button">Route bewerken</button><button class="btn" id="edBack" type="button" hidden>Bewerking terugdraaien</button><button class="btn" id="plAdd" type="button" aria-pressed="false">Punt toevoegen</button><button class="btn" id="plMode" type="button">Puntenkeuze</button><button class="btn" id="plAuto" type="button">Opnieuw automatisch</button><button class="btn" id="plCsv" type="button">Kopieer voor Excel</button></div></div>
   <div class="set">
     <label>Pauze elke<select id="spPe"><option value="0">geen</option><option value="45">45 min</option><option value="60">1 u</option><option value="75">1 u 15</option><option value="90">1 u 30</option><option value="120">2 u</option></select></label>
     <label>Pauzeduur (min)<input type="number" id="spPd" min="0" max="120" step="5"></label>
@@ -269,6 +269,12 @@ dialog.setdlg{width:min(940px,96vw);max-height:92vh;padding:0}.setdlg .sethd{dis
 .fvc{border-top:1px solid #dde1e6;padding:9px 0}.fvc .n{display:flex;gap:8px;align-items:baseline}.fvc .n b{font-size:16px}.fvc .k{margin-left:auto;font:700 16px Ubuntu,sans-serif;white-space:nowrap}
 .fvc .d{font-size:13.5px;color:#444;margin-top:2px}.fvc.done{opacity:.45}.fvday{background:#eef1f6;padding:8px 10px;margin:10px 0 4px;font-size:14px;border-left:4px solid #1b1f3b}.fvhere{background:#fff4e0;border-left:4px solid #f29100;padding:8px 10px;font-size:14px;margin:6px 0}
 .fvm .leaflet-control-attribution{font-size:9px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100vw}.fvm .utmG .k{bottom:auto;top:40px;left:8px}.fvm .leaflet-bottom.leaflet-left{bottom:14px}
+.edbar{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:1000;background:#fff;color:#1f2933;border:1px solid #1b1f3b;border-radius:6px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:max-content;max-width:calc(100% - 110px);box-shadow:0 2px 8px rgba(0,0,0,.25);font:14px Ubuntu,sans-serif}
+.edbar[hidden]{display:none}.edbar button{min-height:40px;padding:0 10px;border:1px solid #1b1f3b;border-radius:4px;background:#fff;color:#1b1f3b;font:600 14px Ubuntu,sans-serif;cursor:pointer}.edbar .sg{display:flex}.edbar .sg button{border-radius:0}.edbar .sg button:first-child{border-radius:4px 0 0 4px}.edbar .sg button:last-child{border-radius:0 4px 4px 0;border-left:0}
+.edbar button[aria-pressed=true],.edbar button.pri{background:#1b1f3b;color:#fff}.edbar .inf{flex-basis:100%;text-align:center;font-size:13px;color:#444}
+.edbar .ic{font-size:18px;min-width:42px}.edbar .sg{border:0;padding:0;margin:0;background:none;box-shadow:none}.edbar .hint{display:block}
+@media(max-width:600px){.edbar{top:auto;bottom:22px;max-width:calc(100% - 16px);padding:4px;gap:4px}.edbar button{padding:0 8px;font-size:13px}.edbar .inf{font-size:12px}.edbar .hint{display:none}.edbar.fresh .hint{display:block}}
+.anc{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #1b1f3b;margin:11px;box-sizing:border-box}.anc.p{width:28px;height:28px;margin:6px;background:#f29100;color:#1b1f3b;font:700 12px/22px Ubuntu,sans-serif;text-align:center}
 .fvdots{font:600 13px Ubuntu,sans-serif;white-space:nowrap}
 .youI{background:#f29100;color:#1b1f3b;font:700 12px Ubuntu,sans-serif;padding:3px 7px;border-radius:10px;border:2px solid #1b1f3b;white-space:nowrap}
 @media(max-width:760px){#planT .plan tr.pt{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:6px;border-top:2px solid var(--line);padding-top:10px}
@@ -578,6 +584,76 @@ $('#offGo').addEventListener('click',async()=>{if(!RT||offRun)return;const P=off
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   $('#offMsg').textContent=run.stop?`Gestopt: ${nf(ok)} tegels opgeslagen.`:`Klaar: ${nf(ok)} tegels offline beschikbaar${fail?`, ${nf(fail)} lukten niet (geen bereik of niet beschikbaar)`:''}. Bewaar ook je marsplan bij Marsplannen.`;
   offRun=null;$('#offGo').disabled=false;$('#offStop').hidden=true;$('#offProg').hidden=true;offRender()});
+/* ---------- route bewerken en tekenen (BRouter of rechte lijn) ---------- */
+map.createPane('edL').style.zIndex=640;map.createPane('edA').style.zIndex=660;
+let ED=null,edLast=null,edBusyApply=false;const edLayer=L.layerGroup().addTo(map),stLayer=L.layerGroup().addTo(map),edTmp=L.layerGroup().addTo(map);
+const BR_URL='https://brouter.de/brouter',edBar=L.DomUtil.create('div','edbar',map.getContainer());edBar.hidden=true;
+edBar.innerHTML='<div class="sg" role="group" aria-label="Hoe nieuwe stukken lopen"><button type="button" data-m="path">Paden volgen</button><button type="button" data-m="line">Rechte lijn</button></div><button type="button" id="edU" class="ic" title="Ongedaan maken" aria-label="Ongedaan maken">↶</button><button type="button" id="edC" class="ic" title="Annuleren" aria-label="Annuleren">✕</button><button type="button" class="pri" id="edOk">Klaar</button><div class="inf" id="edInfo"></div>';
+L.DomEvent.disableClickPropagation(edBar);L.DomEvent.disableScrollPropagation(edBar);
+function densify(a,b){const d=hav(a,b),n=Math.max(1,Math.ceil(d/25)),o=[];for(let k=0;k<=n;k++)o.push({lat:a.lat+(b.lat-a.lat)*k/n,lng:a.lng+(b.lng-a.lng)*k/n,ele:null});return o}
+async function brouter(a,b){const u=`${BR_URL}?lonlats=${a.lng.toFixed(6)},${a.lat.toFixed(6)}|${b.lng.toFixed(6)},${b.lat.toFixed(6)}&profile=hiking-mountain&alternativeidx=0&format=geojson`;
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);try{const r=await fetch(u,{signal:ctl.signal}),tx=await r.text();if(!r.ok)throw new Error(tx.slice(0,200)||'HTTP '+r.status);
+    const c=JSON.parse(tx).features[0].geometry.coordinates;return c.map(q=>({lat:q[1],lng:q[0],ele:q[2]!=null?q[2]:null}))}finally{clearTimeout(t)}}
+async function edRoute(a,b,mode){if(mode==='line')return{pts:densify(a,b),mode:'line'};if(!navigator.onLine)return{pts:densify(a,b),mode:'line',warn:'geen bereik voor de routeplanner'};
+  try{const q=await brouter(a,b),f=q[0],l=q[q.length-1];
+    if(hav(f,a)>250||hav(l,b)>250)return{pts:[...densify(a,f).slice(0,-1),...q,...densify(l,b).slice(1)],mode:'path',warn:'het punt ligt ver van een pad: dat laatste stukje is een rechte lijn'};
+    return{pts:q,mode:'path',sa:f,sb:l}}
+  catch(e){return{pts:densify(a,b),mode:'line',warn:/not mapped|no route|not found|unable/i.test(String(e))?'geen pad gevonden tussen deze punten':'de routeplanner (BRouter) antwoordt niet'}}}
+const edCopy=()=>JSON.stringify({A:ED.A,G:ED.G});
+function edPush(){edBar.classList.remove('fresh');ED.undo.push(edCopy());if(ED.undo.length>20)ED.undo.shift()}
+function edStats(){let L1=0,up=0,miss=0;for(const g of ED.G)for(let i=1;i<g.pts.length;i++){const a=g.pts[i-1],b=g.pts[i];L1+=hav(a,b);if(a.ele!=null&&b.ele!=null)up+=Math.max(0,b.ele-a.ele);else miss++}return{L:L1,up,miss}}
+function edInfo(msg){const st=edStats(),n=ED.A.length;$('#edInfo').innerHTML=(msg?msg+'<br>':'')+(n<2?(ED.draw?'Tik op de kaart om het vertrekpunt te zetten.':''):`${km(st.L)} · ongeveer +${nf(Math.round(st.up/10)*10)} m${st.miss?' (hoogte van rechte stukken volgt na Klaar)':''}`)+
+  `<span class="mute hint">${ED.draw?'Tik op de kaart om een punt toe te voegen · ':''}Sleep een punt · tik op de lijn voor een tussenpunt · tik op een wit tussenpunt om het weg te halen</span>`}
+function edDraw(){edLayer.clearLayers();edTmp.clearLayers();
+  ED.G.forEach((g,k)=>{const ll=g.pts.map(p=>[p.lat,p.lng]);L.polyline(ll,{pane:'edL',color:g.mode==='line'?'#c0392b':'#f29100',weight:5,dashArray:g.mode==='line'?'9 7':null,interactive:false}).addTo(edLayer);
+    L.polyline(ll,{pane:'edL',color:'#000',opacity:0,weight:22}).on('click',e=>{L.DomEvent.stop(e);if(!ED.busy)edIns(k,e.latlng)}).addTo(edLayer)});
+  let pk=0;ED.A.forEach((a,j)=>{const isP=!!a.plan,lab=isP?(pk===0?'S':j===ED.A.length-1?'F':pk):'';if(isP)pk++;
+    const m=L.marker([a.lat,a.lng],{pane:'edA',draggable:true,autoPan:true,icon:L.divIcon({className:'',html:`<div class="anc${isP?' p':''}">${lab}</div>`,iconSize:[40,40],iconAnchor:[20,20]})}).addTo(edLayer);
+    m.on('dragstart',()=>edPush());
+    m.on('drag',e=>{edTmp.clearLayers();const ll=e.target.getLatLng(),nb=[];if(j>0)nb.push([[ED.A[j-1].lat,ED.A[j-1].lng],ll]);if(j<ED.A.length-1)nb.push([ll,[ED.A[j+1].lat,ED.A[j+1].lng]]);nb.forEach(x=>L.polyline(x,{pane:'edL',color:'#1b1f3b',weight:2,dashArray:'4 6',interactive:false}).addTo(edTmp))});
+    m.on('dragend',e=>edMove(j,e.target.getLatLng()));
+    m.on('click',()=>{if(ED.busy)return;if(isP){edInfo('Dit is een marsplanpunt: sleep het om de route te verleggen. Verwijderen doe je in het marsplan.');return}edDel(j)})});
+  edInfo(ED.msg||'');ED.msg=''}
+async function edMove(j,ll){if(!ED)return;ED.A[j].lat=ll.lat;ED.A[j].lng=ll.lng;ED.busy=true;edInfo('Route berekenen…');
+  const jobs=[];if(j>0)jobs.push(edRoute(ED.A[j-1],ED.A[j],ED.mode).then(r=>({k:j-1,r})));if(j<ED.A.length-1)jobs.push(edRoute(ED.A[j],ED.A[j+1],ED.mode).then(r=>({k:j,r})));
+  const R=await Promise.all(jobs);if(!ED)return;let w='';for(const{k,r}of R){ED.G[k]={pts:r.pts,mode:r.mode};if(r.warn)w=r.warn}
+  const lf=R.find(o=>o.k===j-1),rt=R.find(o=>o.k===j),sn=lf&&lf.r.sb||rt&&rt.r.sa;if(sn&&!w){ED.A[j].lat=sn.lat;ED.A[j].lng=sn.lng}
+  ED.busy=false;ED.msg=w?`<b>Let op:</b> ${w}${/rechte lijn/.test(w)?'':'; dit stuk is een rechte lijn geworden'}.`:'';edDraw()}
+function edIns(k,ll){const g=ED.G[k];let bi=1,bd=1e18;for(let i=1;i<g.pts.length-1;i++){const d=hav(g.pts[i],ll);if(d<bd){bd=d;bi=i}}if(g.pts.length<3)return;edPush();
+  const pt=g.pts[bi];ED.G.splice(k,1,{pts:g.pts.slice(0,bi+1),mode:g.mode},{pts:g.pts.slice(bi),mode:g.mode});ED.A.splice(k+1,0,{lat:pt.lat,lng:pt.lng,plan:null});ED.msg='Tussenpunt gezet: sleep het naar waar de route moet lopen.';edDraw()}
+async function edDel(j){if(j===0||j===ED.A.length-1)return;edPush();ED.busy=true;edInfo('Route berekenen…');ED.A.splice(j,1);const r=await edRoute(ED.A[j-1],ED.A[j],ED.mode);if(!ED)return;ED.G.splice(j-1,2,{pts:r.pts,mode:r.mode});ED.busy=false;ED.msg=r.warn?`<b>Let op:</b> ${r.warn}.`:'';edDraw()}
+async function edAdd(ll){if(!ED||!ED.draw||ED.busy)return;edPush();const b={lat:ll.lat,lng:ll.lng,plan:null};if(!ED.A.length){ED.A.push(b);edDraw();return}
+  ED.busy=true;edInfo('Route berekenen…');const r=await edRoute(ED.A[ED.A.length-1],b,ED.mode);if(!ED)return;if(r.sb&&!r.warn){b.lat=r.sb.lat;b.lng=r.sb.lng}ED.A.push(b);ED.G.push({pts:r.pts,mode:r.mode});ED.busy=false;ED.msg=r.warn?`<b>Let op:</b> ${r.warn}.`:'';edDraw()}
+map.on('click',e=>{if(ED&&ED.draw)edAdd(e.latlng)});
+function edMode(m){ED.mode=m;try{localStorage.setItem('kl_ed_mode',m)}catch(e){}edBar.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)))}
+edBar.querySelector('.sg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&ED)edMode(b.dataset.m)});
+function edPanes(on){for(const n of['overlayPane','markerPane']){const pn=map.getPane(n);pn.style.opacity=on?'.25':'';pn.style.pointerEvents=on?'none':''}const vc=document.getElementById('vctlMain'),c=vc&&vc.closest('.leaflet-control');if(c)c.style.display=on?'none':''}
+function edStart(draw){if(ED)return;if(!draw&&!RT){status('Laad eerst een route, of kies Route tekenen.');return}let m='path';try{m=localStorage.getItem('kl_ed_mode')||'path'}catch(e){}
+  ED={draw,A:[],G:[],mode:m,undo:[],msg:''};
+  if(!draw){const S=RT.S,st=RT.straight||[],ix=RT.plan.map(p=>({i:p.i,plan:p}));for(const v of RT.vias||[]){const r=nearestIdx(v.lat,v.lng);if(!ix.some(o=>Math.abs(o.i-r.i)<3))ix.push({i:r.i,plan:null})}ix.sort((a,b)=>a.i-b.i);
+    ED.A=ix.map(o=>({lat:S[o.i].lat,lng:S[o.i].lng,plan:o.plan?JSON.parse(JSON.stringify(o.plan)):null}));
+    for(let k=0;k<ix.length-1;k++){const a=ix[k].i,b=ix[k+1].i,mid=(S[a].s+S[b].s)/2;ED.G.push({pts:S.slice(a,b+1).map(p=>({lat:p.lat,lng:p.lng,ele:isFinite(p.e)?p.e:null})),mode:st.some(r=>mid>=r[0]&&mid<=r[1])?'line':'orig'})}}
+  edPanes(true);edBar.hidden=false;edBar.classList.add('fresh');edMode(m);edDraw();$('#mapBand').scrollIntoView({block:'start'});
+  status(draw?'<b>Route tekenen</b>: tik op de kaart voor je vertrekpunt en de volgende punten. Kies in de bewerkbalk of nieuwe stukken paden volgen of in rechte lijn lopen.':'<b>Route bewerken</b>: sleep een punt of tik op de lijn voor een tussenpunt. Kies in de bewerkbalk of nieuwe stukken paden volgen of in rechte lijn lopen.')}
+function edEnd(){ED=null;edLayer.clearLayers();edTmp.clearLayers();edBar.hidden=true;edPanes(false)}
+$('#edBtn').addEventListener('click',()=>edStart(false));
+$('#edC').addEventListener('click',()=>{edEnd();status('Bewerken geannuleerd: de route is niet gewijzigd.')});
+$('#edU').addEventListener('click',()=>{if(!ED||ED.busy||!ED.undo.length)return;const o=JSON.parse(ED.undo.pop());ED.A=o.A;ED.G=o.G;edDraw()});
+$('#edOk').addEventListener('click',edDone);
+async function edDone(){if(!ED||ED.busy)return;if(ED.A.length<2){edInfo('Zet minstens twee punten.');return}
+  const raw=[],straight=[],aD=[0];let dist=0;for(const g of ED.G){const d0=dist;g.pts.forEach((q,n)=>{if(n===0&&raw.length)return;if(raw.length)dist+=hav(raw[raw.length-1],q);raw.push({lat:q.lat,lng:q.lng,ele:q.ele})});if(g.mode==='line')straight.push([d0,dist]);aD.push(dist)}
+  if(dist<50){edInfo('De route is te kort.');return}
+  const draw=ED.draw,A=ED.A,old=RT,prev=old?snapRT():null;edEnd();
+  edBusyApply=true;try{await analyse(raw,draw?'Getekende route':old.name,draw?[]:(old.wpts||[]),false)}finally{edBusyApply=false}if(!RT||RT===old)return;
+  RT.straight=straight;RT.vias=A.filter(a=>!a.plan).map(a=>({lat:a.lat,lng:a.lng}));
+  if(!draw){const S=RT.S,np=[],used=new Set();A.forEach((a,k)=>{if(!a.plan)return;let i=Math.min(S.length-1,Math.round(aD[k]/10));if(k===0)i=0;if(k===A.length-1)i=S.length-1;if(used.has(i))return;used.add(i);np.push(Object.assign(a.plan,{i}))});
+    RT.plan=np;RT.pmode='own';RT.edited=true;RT.dbId=old.dbId}
+  wxKey='';renderPlan();drawPlanMarks();drawStraight();if(wxOn&&navigator.onLine)loadWx();edLast=prev;
+  if(RT.dbId){try{const id=Date.now();RT.dbId=id;await DB.put('plans',{id,name:RT.name,note:'route bewerkt',saved:id,km:RT.stats.L,up:RT.stats.up,snap:snapRT()});DB.put('kv',id,'last').catch(()=>{})}catch(e){}}
+  status(`<b>${esc(RT.name)}</b> ${draw?'getekend':'aangepast'}: ${km(RT.stats.L)}, +${nf(Math.round(RT.stats.up))} m${straight.length?` · ${straight.length} stuk${straight.length>1?'ken':''} in rechte lijn (rode stippellijn)`:''} · water, bivakplaatsen en paden worden opnieuw opgezocht.${prev?' Met <b>Bewerking terugdraaien</b> boven het marsplan zet je de vorige versie terug.':''}`);$('#edBack').hidden=!prev}
+$('#edBack').addEventListener('click',()=>{if(!edLast)return;openSnap(edLast,'route van voor de bewerking');edLast=null;$('#edBack').hidden=true});
+function drawStraight(){stLayer.clearLayers();if(!RT||!RT.straight||!RT.straight.length||ED)return;const S=RT.S;
+  for(const[a,b]of RT.straight){const ll=S.filter(p=>p.s>=a-1&&p.s<=b+1).map(p=>[p.lat,p.lng]);if(ll.length>1){L.polyline(ll,{color:'#fff',weight:7,opacity:.9,interactive:false}).addTo(stLayer);L.polyline(ll,{color:'#c0392b',weight:4,dashArray:'9 7',interactive:false}).addTo(stLayer)}}}
 /* ---------- veldkaart: schermbladen ---------- */
 function fvCells(sc,w,h){const S=RT.S,crs=L.CRS.EPSG3857,lat=L.latLngBounds(S.map(p=>[p.lat,p.lng])).getCenter().lat,z=zFor(sc,lat),pad=.07,cells=[];
   const P=S.map(p=>crs.latLngToPoint(L.latLng(p.lat,p.lng),z));let a=0;
@@ -703,13 +779,13 @@ map.getContainer().addEventListener('change',e=>{if(e.target.name==='vshow'){vsh
 let tool='look',draft=[],draftLine=null;
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(o=>o.setAttribute('aria-pressed',o===b));
   $('#dDone').hidden=$('#dUndo').hidden=tool!=='draw';map.getContainer().style.cursor=tool==='look'?'':'crosshair';
-  if(tool==='draw'){draft=[];drawDraft();status('Klik punten langs het pad. Zoom ver genoeg in om het pad te volgen, druk daarna op <b>Klaar</b>.')}
+  if(tool==='draw'){document.querySelector('[data-tool=look]').click();edStart(true);return}
   else if(tool==='drop')status('Klik ergens op de kaart: de druppel volgt de steilste weg naar beneden.');else status('<span class="mute">Klik op de kaart voor hoogte en helling.</span>')}));
 function drawDraft(){if(draftLine)map.removeLayer(draftLine);draftLine=L.polyline(draft,{color:'#f29100',weight:4,dashArray:'8 6'}).addTo(map)}
 $('#dUndo').addEventListener('click',()=>{draft.pop();drawDraft()});
 $('#dDone').addEventListener('click',()=>{if(draft.length<2){status('Klik minstens twee punten.');return}const pts=draft.map(p=>({lat:p.lat,lng:p.lng,ele:null}));draft=[];drawDraft();document.querySelector('[data-tool=look]').click();analyse(pts,'Getekende route',[])});
 $('#dClear').addEventListener('click',()=>drops.clearLayers());
-map.on('click',async e=>{const{lat,lng}=e.latlng;
+map.on('click',async e=>{if(ED)return;const{lat,lng}=e.latlng;
   if(addMode&&RT&&tool==='look'){addAt(lat,lng);return}
   if(tool==='draw'){draft.push(e.latlng);drawDraft();return}
   if(tool==='drop'){runDrop(lat,lng);return}
@@ -765,7 +841,7 @@ document.body.addEventListener('drop',e=>{e.preventDefault();$('#dz').classList.
 
 /* ---------- analyse ---------- */
 let RT=null,hoverM=null,selSeg=null;
-async function analyse(raw,name,wpts,ask){
+async function analyse(raw,name,wpts,ask){if(!edBusyApply){edLast=null;const b=document.getElementById('edBack');if(b)b.hidden=true}
   const d=[0];for(let i=1;i<raw.length;i++)d.push(d[i-1]+hav(raw[i-1],raw[i]));const L0=d[d.length-1];
   if(L0<50){status('De route is te kort om te analyseren.');return}
   const STEP=10,n=Math.floor(L0/STEP)+1,S=[];let j=0;
@@ -825,7 +901,7 @@ function summaryText(){const s=RT.stats,S=RT.S,P=RT.plan,a=P[0]?.name,b=P[P.leng
   t+=RT.segs.length?` ${RT.segs.length} ${RT.segs.length>1?'stukken vragen':'stuk vraagt'} extra aandacht, tussen km ${nf(S[RT.segs[0].a].s/1000,1)} en km ${nf(S[RT.segs[RT.segs.length-1].b].s/1000,1)}.`:' Geen moeilijke stukken gevonden in het hoogtemodel.';
   if(RT.osmDone){const g=waterGap();const SWn=RT.pois.filter(p=>p.kind==='stream'||p.kind==='lake').length;t+=RT.poiErr?' Water en markante punten konden niet geladen worden (OpenStreetMap onbereikbaar).':(W.length?` Onderweg ${W.length} drinkwaterpunt${W.length>1?'en':''}; het langste stuk zonder drinkwater duurt ${hm(g.t)}.`:' Geen drinkwaterpunten gevonden langs de route.')+(SWn?` Daarnaast ${SWn===1?'1 beek of meer':SWn+' beken of meren'} binnen 300 m om water te filteren.`:'')}
   if(s.max>2500)t+=' Boven 2500 m kan er buiten de zomer sneeuw of ijs liggen.';return t}
-function render(){
+function render(){setTimeout(drawStraight,0);
   const{S,stats:s}=RT;routeLayer.clearLayers();segLayer.clearLayers();
   routeLines(routeLayer,null,5);
   L.marker([S[0].lat,S[0].lng],{icon:pinI('S','#1a211f')}).addTo(routeLayer);L.marker([S[S.length-1].lat,S[S.length-1].lng],{icon:pinI(RT.loop?'S/F':'F','#1a211f')}).addTo(routeLayer);
